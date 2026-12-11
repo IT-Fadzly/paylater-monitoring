@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PayLater tracker</title>
-<meta name="claude:search" content="A personal tracker for buy-now-pay-later accounts: Atome, PayLater by Grab and Shopee SPayLater. Log purchases and instalments, see what is due and how much credit is left, tick off payments, find which physical shops accept each service, and keep a list of vouchers with expiry dates. Includes searchable directories of Atome partners (pay in 3) and PayLater by Grab partners (pay in 4), online and in store. Like a BNPL budget planner or instalment calendar.">
+<meta name="claude:search" content="A personal tracker for buy-now-pay-later accounts: Atome, PayLater by Grab and Shopee SPayLater. Log purchases and instalments, see what is due and how much credit is left, tick off payments, find which physical shops accept each service, and keep a list of vouchers with expiry dates. Includes outlet-level lists and a way to note branches that refused, plus searchable directories of Atome partners (pay in 3) and PayLater by Grab partners (pay in 4), online and in store. Like a BNPL budget planner or instalment calendar.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -88,6 +88,14 @@ label.tick input{width:20px;min-height:20px;height:20px}
 .pc .tags .p3{background:var(--mint);color:var(--mintink);border-color:transparent;font-weight:600}
 .pc.old{border-style:dashed}
 .pc .old{color:var(--warn)}
+.outl{font-size:14px;background:var(--panel);border-radius:8px;padding:8px 10px}
+.outl b{font:600 13px Inter}
+.outl ul{margin:4px 0 0;padding-left:18px}
+.rep{font-size:14px;color:var(--warn);display:grid;gap:2px}
+.rep b,.outl b{font-family:Inter;font-size:14px}
+.rep div{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.pacts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-top:2px}
+.pacts .ghost{min-height:36px}
 .prov{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 .provseg{margin:0 0 16px;max-width:520px}
 .provseg button{font-size:15px}
@@ -230,42 +238,14 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
 </main>
 
 <div id="toast" role="status"><span id="toastT"></span><button id="toastU" type="button">Undo</button></div>
+<dialog id="repDlg"><form method="dialog"><h2 id="repH">Refused here</h2><p class="note">Saved privately so you remember which branch said no.</p><label for="repB">Branch or mall</label><input id="repB" placeholder="e.g. Mid Valley"><label for="repD">Date</label><input id="repD" type="date"><div class="row2"><button class="ghost" value="cancel" type="submit" style="margin-top:16px">Cancel</button><button class="btn" value="ok" type="submit">Save</button></div></form></dialog>
 <dialog id="limDlg"><form method="dialog" id="limForm"><h2 id="limH">Credit limit</h2><label for="limIn">Limit (RM)</label><input id="limIn" type="number" min="0" step="1" inputmode="decimal"><div class="row2"><button class="ghost" value="cancel" type="submit" style="margin-top:16px">Cancel</button><button class="btn" value="ok" type="submit">Save</button></div></form></dialog>
 
 <script>
 {
 const NAMES={atome:'Atome',grab:'PayLater by Grab',shopee:'Shopee SPayLater'};
 const PARTNERS={shopee:["Giant","Lotus's","Puma","Subway","Sasa","Switch","vivo"]};
-const SEED={updated:'2026-12-11',items:[
- {n:'Sephora',c:'Beauty',on:1,st:1,u:'https://www.sephora.my/pages/sephora-atome',y:2026,x:'Ran RM30 off RM800 with Atome in Mar 2026'},
- {n:'Cotton On',c:'Fashion',on:1,st:1,u:'https://www.atome.my/en-my/paylater-merchants/cotton-on',y:2026},
- {n:'Temu',c:'Marketplace',on:1,st:0,u:'https://www.temu.com/my',y:2025,x:'Choose Atome at checkout'},
- {n:'Machines (Apple reseller)',c:'Electronics',on:1,st:1,u:'https://www.machines.com.my/pages/atome',y:2025},
- {n:'Watsons',c:'Health & beauty',on:0,st:1,y:2025,x:'Atome QR at the counter'},
- {n:'Starbucks',c:'Food & drink',on:0,st:1,y:2025},
- {n:'Mydin',c:'Groceries',on:0,st:1,y:2025},
- {n:'Brands Outlet',c:'Fashion',on:0,st:1,y:2025},
- {n:'Stryv',c:'Sports',on:0,st:1,y:2025},
- {n:'Valiram stores',c:'Fashion & luxury',on:0,st:1,y:2024,x:'200+ stores in Malaysia'},
- {n:'Pedro',c:'Fashion',on:1,st:1,u:'https://www.pedroshoes.com/my/atome.html',y:2024},
- {n:'Isetan',c:'Department store',on:1,st:1,u:'https://www.atome.my/blog/isetan-online',y:2023},
- {n:'Nike',c:'Sports',on:0,st:1,u:'https://www.atome.my/blog/nike-malaysia',y:2023},
- {n:'Adidas',c:'Sports',on:0,st:1,u:'https://www.atome.my/blog/adidas-malaysia',y:2023},
- {n:'Royal Sporting House',c:'Sports',on:0,st:1,u:'https://www.atome.my/blog/royal-sporting-house-malaysia',y:2023},
- {n:'Crossover',c:'Sports',on:0,st:1,u:'https://www.atome.my/blog/crossover-malaysia',y:2023},
- {n:'Miniso',c:'Lifestyle',on:0,st:1,u:'https://www.atome.my/blog/miniso-malaysia',y:2023},
- {n:'Xiaomi',c:'Electronics',on:0,st:1,u:'https://atome.my/blog/xiaomi-malaysia',y:2023},
- {n:'Box of Bricks (LEGO)',c:'Toys',on:0,st:1,u:'https://www.atome.my/blog/box-of-bricks-lego-malaysia',y:2023},
- {n:'Hush Puppies',c:'Fashion',on:0,st:1,y:2022},
- {n:'Samsung',c:'Electronics',on:0,st:1,y:2022},
- {n:'Decathlon',c:'Sports',on:0,st:1,y:2022},
- {n:'Coach',c:'Fashion & luxury',on:0,st:1,y:2022},
- {n:'Banggood',c:'Marketplace',on:1,st:0,u:'https://www.atome.my/blog/banggood-malaysia',y:2022},
- {n:'MyEG insurance',c:'Services',on:1,st:0,y:2022},
- {n:'Agoda',c:'Travel',on:1,st:0,y:2021},
- {n:'Charles & Keith',c:'Fashion',on:0,st:1,y:2021},
- {n:'Eu Yan Sang',c:'Health & beauty',on:0,st:1,y:2021},
- {n:'Marks & Spencer',c:'Fashion',on:0,st:1,y:2021}]};
+const SEED={"updated": "2026-12-11", "source": "Atome merchant directory (atome.my/en-my/paylater-merchants) and merchant/news pages, checked Dec 2026", "items": [{"n": "Brands Outlet", "c": "Fashion", "on": false, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/brands+outlet", "y": 2026, "v": "On Atome's outlet list, Dec 2026", "b": ["KL - Fahrenheit 88", "KL - Melawati Mall", "KL - Sunway Putra Mall"], "x": "Only these 3 outlets are on Atome's list. Other branches can refuse."}, {"n": "Watsons", "c": "Health & beauty", "on": false, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/watsons", "y": 2026, "v": "On Atome's outlet list, Dec 2026", "x": "Many outlets nationwide; check your branch on the list"}, {"n": "Starbucks", "c": "Food & drink", "on": false, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/starbucks", "y": 2026, "v": "On Atome's outlet list, Dec 2026", "x": "Atome's two Starbucks pages list different outlets; ask the barista"}, {"n": "MYDIN", "c": "Groceries", "on": false, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/mydin", "y": 2026, "v": "On Atome's outlet list, Dec 2026"}, {"n": "Machines (Apple reseller)", "c": "Electronics", "on": true, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/machines", "y": 2026, "v": "On Atome's outlet list, Dec 2026", "x": "31 stores"}, {"n": "Pedro", "c": "Fashion", "on": true, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/pedro", "y": 2026, "v": "On Atome's outlet list, Dec 2026", "x": "Scan Pedro's QR at the till"}, {"n": "Cotton On", "c": "Fashion", "on": true, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/cotton-on", "y": 2026, "v": "On Atome's outlet list, Dec 2026"}, {"n": "Sephora", "c": "Beauty", "on": true, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/sephora", "y": 2026, "v": "On Atome's outlet list, Dec 2026", "x": "Ran RM30 off RM800 with Atome in Mar 2026"}, {"n": "Nike", "c": "Sports", "on": false, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/nike", "y": 2026, "v": "On Atome's outlet list, Dec 2026"}, {"n": "Nike Factory Stores", "c": "Sports", "on": false, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/nike-factory-stores", "y": 2026, "v": "On Atome's outlet list, Dec 2026", "x": "e.g. Freeport A'Famosa, Genting Highlands Premium Outlets"}, {"n": "Royal Sporting House", "c": "Sports", "on": false, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/royal-sporting-house", "y": 2026, "v": "On Atome's outlet list, Dec 2026", "x": "Carries Adidas"}, {"n": "Topper Sports", "c": "Sports", "on": false, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/topper-sports", "y": 2026, "v": "On Atome's outlet list, Dec 2026", "x": "Carries Adidas and Nike"}, {"n": "Miniso", "c": "Lifestyle", "on": false, "st": true, "u": "https://www.atome.my/paylater-merchants/Miniso", "y": 2026, "v": "On Atome's outlet list, Dec 2026"}, {"n": "Xiaomi", "c": "Electronics", "on": false, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/xiaomi", "y": 2026, "v": "On Atome's outlet list, Dec 2026"}, {"n": "Switch", "c": "Electronics", "on": false, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/switch", "y": 2026, "v": "On Atome's outlet list, Dec 2026"}, {"n": "Focus Point", "c": "Optical", "on": false, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/focus-point", "y": 2026, "v": "On Atome's outlet list, Dec 2026"}, {"n": "XES Shoes", "c": "Fashion", "on": false, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/xes-shoes", "y": 2026, "v": "On Atome's outlet list, Dec 2026"}, {"n": "Kasut U", "c": "Fashion", "on": false, "st": true, "u": "https://www.atome.my/en-my/paylater-merchants/kasut-u", "y": 2026, "v": "On Atome's outlet list, Dec 2026"}, {"n": "Temu", "c": "Marketplace", "on": true, "st": false, "u": "https://www.temu.com/my", "y": 2025, "x": "Choose Atome at checkout"}, {"n": "Stryv", "c": "Sports", "on": false, "st": true, "y": 2025, "x": "No Atome store page found in Dec 2026; ask at the till"}, {"n": "Valiram stores", "c": "Fashion & luxury", "on": false, "st": true, "y": 2024, "x": "Atome now only shows a past Valiram sale page, no store list"}, {"n": "Adidas", "c": "Sports", "on": false, "st": true, "u": "https://www.atome.my/blog/adidas-malaysia", "y": 2023, "x": "No Adidas page on Atome now; buy Adidas at Royal Sporting House or Topper Sports"}, {"n": "Isetan", "c": "Department store", "on": true, "st": true, "u": "https://www.atome.my/blog/isetan-online", "y": 2023}, {"n": "Crossover", "c": "Sports", "on": false, "st": true, "u": "https://www.atome.my/blog/crossover-malaysia", "y": 2023}, {"n": "Box of Bricks (LEGO)", "c": "Toys", "on": false, "st": true, "u": "https://www.atome.my/blog/box-of-bricks-lego-malaysia", "y": 2023}, {"n": "Hush Puppies", "c": "Fashion", "on": false, "st": true, "y": 2022}, {"n": "Samsung", "c": "Electronics", "on": false, "st": true, "y": 2022}, {"n": "Decathlon", "c": "Sports", "on": false, "st": true, "y": 2022}, {"n": "Coach", "c": "Fashion & luxury", "on": false, "st": true, "y": 2022}, {"n": "Banggood", "c": "Marketplace", "on": true, "st": false, "u": "https://www.atome.my/blog/banggood-malaysia", "y": 2022}, {"n": "MyEG insurance", "c": "Services", "on": true, "st": false, "y": 2022}, {"n": "Agoda", "c": "Travel", "on": true, "st": false, "y": 2021}, {"n": "Charles & Keith", "c": "Fashion", "on": false, "st": true, "y": 2021}, {"n": "Eu Yan Sang", "c": "Health & beauty", "on": false, "st": true, "y": 2021}, {"n": "Marks & Spencer", "c": "Fashion", "on": false, "st": true, "y": 2021}]};
 const GSEED={updated:'2026-12-11',items:[
  {n:'Any shop with a DuitNow QR',c:'Everywhere',on:false,st:true,u:'https://says.com/my/lifestyle/paylater-by-grab-duitnow-qr-instalments',y:2026,pl:'Pay in 4 (8 or 12 for some users)',x:'Scan the counter QR with the Grab app and pick PayLater Instalments'},
  {n:'Harvey Norman',c:'Electronics & home',on:true,st:true,u:'https://www.harveynorman.com.my/promotions/grabpay.html',y:2025,pl:'Pay in 4'},
@@ -276,9 +256,9 @@ const GSEED={updated:'2026-12-11',items:[
  {n:'Zalora',c:'Fashion',on:true,st:false,u:'https://grab.com/sg/press/others/grab-deepens-partnership-with-adyen-to-expand-paylater-option-to-enable-more-merchants-to-attract-customers-and-increase-revenue',y:2021,pl:'Pay in 4'}]};
 const DATA={atome:SEED,grab:GSEED};let prov='atome',where='all';
 const HERO={atome:{num:'Pay in 3',title:'Atome partners',ph:'e.g. Sephora, Nike, Temu',
-  p:'Every Atome partner splits your bill into <b>3 interest-free payments</b>: one at checkout, then 30 and 60 days later. Some purchases can stretch to 6 or 12 months, with a monthly fee shown before you confirm.',
+  p:'Every Atome partner splits your bill into <b>3 interest-free payments</b>: one at checkout, then 30 and 60 days later. <b>Acceptance is per outlet, not per brand</b>: only the branches on Atome\'s list for that shop take it, so check the outlet list before you go.',
   steps:[['1/3','today'],['1/3','+30 days'],['1/3','+60 days']],
-  note:'Atome adds and drops partners often. The app\'s store map and <a href="https://www.atome.my/en-my/paylater-merchants">Atome\'s merchant directory</a> are the final word; partners last seen before 2025 are marked "check app".'},
+  note:'No Atome QR at the till? If you hold the Atome Card, you can scan the shop\'s DuitNow QR in the Atome app; that uses card terms, not Pay in 3. Atome adds and drops partners often. The app\'s store map and <a href="https://www.atome.my/en-my/paylater-merchants">Atome\'s merchant directory</a> are the final word; partners last seen before 2025 are marked "check app".'},
  grab:{num:'Pay in 4',title:'PayLater by Grab partners',ph:'e.g. Harvey Norman, Senheng',
   p:'PayLater Instalments splits a bill into <b>4 monthly payments</b>: the first at checkout, then one a month. It works at <b>any shop with a DuitNow QR</b> and at online partners. Since March 2026 new plans can carry interest (1.25% a month was announced); the Grab app shows the exact charge before you confirm. 8 and 12 months are open to selected users.',
   steps:[['1/4','today'],['1/4','+1 month'],['1/4','+2 months'],['1/4','+3 months']],
@@ -307,7 +287,7 @@ const sample=()=>({limits:{atome:1500,grab:1000,shopee:2000},
  vouchers:[{id:'v1',p:'grab',off:'RM5 off',min:30,store:'Any DuitNow QR shop',code:'',exp:addD(T,2),used:false},
   {id:'v2',p:'atome',off:'RM15 off',min:150,store:'Atome partner stores',code:'',exp:addD(T,20),used:false}]});
 
-let S=sample(),isSample=true,db=null,base='',showPaid=false,undoFn=null,toastTimer=0;
+let R=[],S=sample(),isSample=true,db=null,base='',showPaid=false,undoFn=null,toastTimer=0;
 
 /* ---------- schedule maths ---------- */
 const parts=p=>{const tot=p.amount+(p.fee||0),each=Math.floor(tot/p.n*100)/100;return Array.from({length:p.n},(_,i)=>({p,i,date:addM(p.start,i),amt:i===p.n-1?Math.round((tot-each*(p.n-1))*100)/100:each,paid:!!(p.paid||[])[i]}))};
@@ -335,6 +315,8 @@ function renderVouchers(){
   $('vlist').innerHTML=v.length?v.map(x=>{const days=Math.round((parse(x.exp)-parse(T))/864e5),ex=days<0||x.used;
     return `<div class="v ${ex?'exp':''}"><div class="note"><span class="dot" style="background:var(--${x.p})"></span>${NAMES[x.p]}</div><div class="num">${esc(x.off)}</div><div>${esc(x.store||'Any shop')}${x.min?` · min ${esc(rm(+x.min))}`:''}</div>${x.code?`<div>Code <code>${esc(x.code)}</code></div>`:''}<div class="note" style="${!ex&&days<=3?'color:var(--warn);font-weight:600':''}">${x.used?'Used':days<0?'Expired':days===0?'Expires today':`${days} day${days>1?'s':''} left · ${esc(fmtD(x.exp))}`}</div><div class="acts"><button class="ghost" data-vuse="${esc(x.id)}" type="button">${x.used?'Mark unused':'Mark used'}</button><button class="ghost" data-vdel="${esc(x.id)}" type="button">Delete</button></div></div>`}).join(''):'<div class="empty">No vouchers saved. Copy them in from each app so you see expiry dates in one place.</div>';
 }
+function repsFor(p,n){const r=R.filter(x=>x.p===p&&x.n===n).sort((a,b)=>b.date.localeCompare(a.date));
+  return r.length?`<div class="rep">${r.map(x=>`<div><span>You: refused at <b>${esc(x.branch||'a branch')}</b>, ${esc(fmtD(x.date))} ${esc(x.date.slice(0,4))}</span><button class="lim" type="button" data-unrep="${esc(x.id)}" aria-label="Remove report">Remove</button></div>`).join('')}</div>`:''}
 function renderStores(){
   const AP=DATA[prov],H=HERO[prov];
   if($('heroNum').dataset.p!==prov){$('heroNum').dataset.p=prov;$('heroNum').textContent=H.num;$('heroP').innerHTML=H.p;$('pTitle').textContent=H.title;$('pNote').innerHTML=H.note;$('q').placeholder=H.ph;
@@ -347,7 +329,7 @@ function renderStores(){
   $('upd').textContent=`${AP.items.length} partners · ${nOn} online · ${nSt} in store · list updated ${fmtD(AP.updated)} ${AP.updated.slice(0,4)}`;
   $('cnt').textContent=items.length===AP.items.length?'Newest confirmed first.':`${items.length} of ${AP.items.length} partners match.`;
   $('plist').innerHTML=items.length?items.map(i=>{const old=+i.y&&+i.y<2025,u=typeof i.u==='string'&&i.u.startsWith('https://')?i.u:'';
-    return `<div class="pc ${old?'old':''}"><b>${esc(i.n)}</b><div class="tags"><span class="p3">${esc(i.pl||H.num)}</span>${i.on?'<span>Online</span>':''}${i.st?'<span>In store</span>':''}<span>${esc(i.c||'Other')}</span></div>${i.x?`<div class="note">${esc(i.x)}</div>`:''}<div class="note ${old?'old':''}">${old?`Last seen ${esc(i.y)}, check app`:i.y?`Confirmed ${esc(i.y)}`:''}</div>${u?`<a href="${esc(u)}">Details</a>`:''}</div>`}).join(''):'<div class="empty">No partner on this list matches. Check the app\'s store map: the full network is far larger than this list.</div>';
+    return `<div class="pc ${old?'old':''}"><b>${esc(i.n)}</b><div class="tags"><span class="p3">${esc(i.pl||H.num)}</span>${i.on?'<span>Online</span>':''}${i.st?'<span>In store</span>':''}<span>${esc(i.c||'Other')}</span></div>${i.x?`<div class="note">${esc(i.x)}</div>`:''}<div class="note ${old?'old':''}">${old?`Last seen ${esc(i.y)}, check app`:i.v?esc(i.v):i.y?`Confirmed ${esc(i.y)}`:''}</div>${Array.isArray(i.b)&&i.b.length?`<div class="outl"><b>Outlets that take it</b><ul>${i.b.map(o=>`<li>${esc(o)}</li>`).join('')}</ul></div>`:''}${repsFor(prov,i.n)}<div class="pacts">${u?`<a href="${esc(u)}">${u.includes('paylater-merchants')?'Outlet list on Atome':'Details'}</a>`:''}<button class="ghost" type="button" data-rep="${esc(i.n)}">Refused here?</button></div></div>`}).join(''):'<div class="empty">No partner on this list matches. Check the app\'s store map: the full network is far larger than this list.</div>';
   $('c-shopee').innerHTML=PARTNERS.shopee.map(n=>`<span class="${q&&n.toLowerCase().includes(q)?'hit':''}">${esc(n)}</span>`).join('');
   const shp=q&&PARTNERS.shopee.some(n=>n.toLowerCase().includes(q)),name=q?esc($('q').value.trim()):'a shop';
   $('ans').innerHTML=`<div>At <b>${name}</b>: <span class="dot" style="background:var(--shopee)"></span><b>SPayLater</b> ${shp?'works, a named partner.':'usually works via DuitNow or ShopeePay QR. Some shops decline it.'} <span class="dot" style="background:var(--grab)"></span><b>Grab</b> works wherever a DuitNow QR is shown.</div>`;
@@ -363,6 +345,9 @@ async function delPurchase(id){saveLocal();if(db)try{await db.doc(base+'/lists/p
 async function saveVoucher(v){saveLocal();if(db)try{await db.doc(base+'/lists/vouchers/'+v.id).set(v)}catch(e){}}
 async function delVoucher(id){saveLocal();if(db)try{await db.doc(base+'/lists/vouchers/'+id).delete()}catch(e){}}
 async function saveLimits(){saveLocal();if(db)try{await db.doc(base+'/settings').set({limits:S.limits})}catch(e){}}
+const LSR='paylater-reports-v1';
+function saveR(){try{localStorage.setItem(LSR,JSON.stringify(R))}catch(e){}}
+try{const r=JSON.parse(localStorage.getItem(LSR)||'[]');if(Array.isArray(r))R=r.filter(x=>x&&typeof x.n==='string'&&typeof x.date==='string')}catch(e){}
 function goReal(){if(!isSample)return;isSample=false;S={limits:{...S.limits},purchases:[],vouchers:[]};saveLimits()}
 
 /* ---------- actions ---------- */
@@ -381,11 +366,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     toast(p.paid[i]?'Marked paid':'Marked unpaid',()=>{p.paid[i]=!p.paid[i];if(!isSample)savePurchase(p);render()})}
   else if(b.dataset.del){const idx=S.purchases.findIndex(x=>x.id===b.dataset.del);if(idx<0)return;const[p]=S.purchases.splice(idx,1);if(!isSample)delPurchase(p.id);render();
     toast('Deleted '+p.merchant,()=>{S.purchases.splice(idx,0,p);if(!isSample)savePurchase(p);render()})}
+  else if(b.dataset.rep){$('repDlg').dataset.n=b.dataset.rep;$('repDlg').dataset.p=prov;$('repH').textContent='Refused at '+b.dataset.rep;$('repB').value='';$('repD').value=T;$('repDlg').showModal()}
+  else if(b.dataset.unrep){const idx=R.findIndex(x=>x.id===b.dataset.unrep);if(idx<0)return;const[x]=R.splice(idx,1);saveR();if(db)db.doc(base+'/lists/reports/'+x.id).delete().catch(()=>{});renderStores();
+    toast('Report removed',()=>{R.splice(idx,0,x);saveR();if(db)db.doc(base+'/lists/reports/'+x.id).set(x).catch(()=>{});renderStores()})}
   else if(b.dataset.lim){const k=b.dataset.lim;$('limH').textContent=NAMES[k]+' limit';$('limIn').value=S.limits[k]||'';$('limDlg').dataset.k=k;$('limDlg').showModal()}
   else if(b.dataset.vuse){const v=S.vouchers.find(x=>x.id===b.dataset.vuse);if(!v)return;v.used=!v.used;if(!isSample)saveVoucher(v);renderVouchers()}
   else if(b.dataset.vdel){const idx=S.vouchers.findIndex(x=>x.id===b.dataset.vdel);if(idx<0)return;const[v]=S.vouchers.splice(idx,1);if(!isSample)delVoucher(v.id);renderVouchers();
     toast('Voucher deleted',()=>{S.vouchers.splice(idx,0,v);if(!isSample)saveVoucher(v);renderVouchers()})}
 });
+$('repDlg').addEventListener('close',()=>{if($('repDlg').returnValue!=='ok')return;const x={id:uid(),p:$('repDlg').dataset.p,n:$('repDlg').dataset.n,branch:$('repB').value.trim(),date:$('repD').value||T};R.push(x);saveR();if(db)db.doc(base+'/lists/reports/'+x.id).set(x).catch(()=>{});renderStores();toast('Saved: '+x.n+' refused'+(x.branch?' at '+x.branch:''))});
 $('limDlg').addEventListener('close',()=>{if($('limDlg').returnValue!=='ok')return;const v=+$('limIn').value;if(!(v>=0))return;S.limits[$('limDlg').dataset.k]=v;if(!isSample)saveLimits();renderTracker()});
 $('vForm').addEventListener('submit',e=>{e.preventDefault();if(isSample){isSample=false;S.vouchers=[];S.purchases=[];saveLimits()}
   const v={id:uid(),p:$('vP').value,off:$('vO').value.trim(),min:+$('vMin').value||0,store:$('vS').value.trim(),code:$('vC').value.trim(),exp:$('vE').value,used:false};
@@ -414,6 +403,8 @@ render();
     if(any){isSample=false;S={limits:{...{atome:0,grab:0,shopee:0},...(got.s.limits||S.limits)},purchases:got.p,vouchers:got.v};saveLocal();render()}
     else if(!isSample&&(S.purchases.length||S.vouchers.length)){S.purchases.forEach(p=>db.doc(base+'/lists/purchases/'+p.id).set(p).catch(()=>{}));S.vouchers.forEach(v=>db.doc(base+'/lists/vouchers/'+v.id).set(v).catch(()=>{}));db.doc(base+'/settings').set({limits:S.limits}).catch(()=>{})}};
   db.collection(base+'/lists/purchases').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;got.p=s.docs.map(x=>({...x.data()})).sort((a,b)=>(a.created||'').localeCompare(b.created||''));apply()},()=>{});
+  db.collection(base+'/lists/reports').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;const r=s.docs.map(x=>({...x.data()})).filter(x=>typeof x.n==='string'&&typeof x.date==='string');
+    if(!r.length&&R.length){R.forEach(x=>db.doc(base+'/lists/reports/'+x.id).set(x).catch(()=>{}));return}R=r;saveR();renderStores()},()=>{});
   db.collection(base+'/lists/vouchers').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;got.v=s.docs.map(x=>({...x.data()}));apply()},()=>{});
   db.doc(base+'/settings').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.exists)return;got.s=s.exists?{...s.data()}:{};apply()},()=>{});
 })();
