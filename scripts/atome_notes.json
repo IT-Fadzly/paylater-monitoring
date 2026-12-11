@@ -1,0 +1,232 @@
+{
+ "about": "Hand-checked notes merged into the Atome directory copy by scripts/atome_page.py. notes: extra text by Atome slug. extra: partners Atome does not list in its directory (online checkouts, older campaigns, dropped shops); they are shown only if still not in the directory.",
+ "notes": {
+  "starbucks": {
+   "x": "Atome's two Starbucks pages list different outlets; ask the barista"
+  },
+  "machines": {
+   "n": "Machines (Apple reseller)"
+  },
+  "pedro": {
+   "x": "Scan Pedro's QR at the till"
+  },
+  "sephora": {
+   "x": "Ran RM30 off RM800 with Atome in Mar 2026"
+  },
+  "nike-factory-stores": {
+   "x": "e.g. Freeport A'Famosa, Genting Highlands Premium Outlets"
+  },
+  "royal-sporting-house": {
+   "x": "Carries Adidas"
+  },
+  "topper-sports": {
+   "x": "Carries Adidas and Nike"
+  },
+  "ttracing": {
+   "x": "Pay via the Atome app at checkout on its website, or scan its QR in store. Also offers SPayLater."
+  },
+  "jw-gametech": {
+   "x": "Custom PCs and gaming chairs"
+  },
+  "joey-mattress": {
+   "x": "Online only"
+  },
+  "origin-mattress": {
+   "x": "Store at Berjaya Times Square, KL"
+  },
+  "alif-mattress": {
+   "x": "Store in Subang Jaya"
+  },
+  "in-furniture": {
+   "x": "Stores in Perak"
+  },
+  "t-u-t-a-furniture": {
+   "x": "Stores in Johor"
+  },
+  "tmt": {
+   "x": "Outlets incl. Plaza Low Yat and Mid Valley Megamall",
+   "n": "TMT (Thunder Match Technology)"
+  },
+  "synergy": {
+   "x": "Air-cond, TV, kitchen appliances"
+  },
+  "portluxe": {
+   "x": "Pre-owned luxury; showroom at Plaza Damas, KL"
+  },
+  "bwave": {
+   "x": "Mid Valley Megamall outlet"
+  },
+  "watch-station": {
+   "x": "Genting Highlands and Johor Premium Outlets"
+  },
+  "mpt-watches": {
+   "x": "Many Johor outlets"
+  },
+  "watch-empires": {
+   "x": "Online"
+  },
+  "watches-x-lab": {
+   "x": "Cheras Centre Point, KL"
+  },
+  "optom": {
+   "x": "Stores incl. Alor Setar and Bangi"
+  },
+  "beauty-scents": {
+   "x": "Outlet-mall stores: Genting, Kulaijaya, Sepang"
+  },
+  "club+21": {
+   "x": "Featured on Atome's homepage as in-store"
+  }
+ },
+ "extra": [
+  {
+   "n": "Brands Outlet",
+   "c": "Fashion",
+   "on": false,
+   "st": true,
+   "u": "https://www.atome.my/paylater-merchants/brands+outlet",
+   "y": 2026,
+   "v": "",
+   "x": "Brands Outlet's Atome page is empty and it is not in Atome's directory, so its cashiers can refuse Atome. Pay another way, or use Grab PayLater if the till has a DuitNow QR.",
+   "gone": "Dropped by Atome (Dec 2026)"
+  },
+  {
+   "n": "Temu",
+   "c": "Marketplace",
+   "on": true,
+   "st": false,
+   "u": "https://www.temu.com/my",
+   "y": 2025,
+   "x": "Choose Atome at checkout"
+  },
+  {
+   "n": "Stryv",
+   "c": "Sports",
+   "on": false,
+   "st": true,
+   "y": 2025,
+   "x": "No Atome store page found in Dec 2026; ask at the till"
+  },
+  {
+   "n": "Valiram stores",
+   "c": "Fashion & luxury",
+   "on": false,
+   "st": true,
+   "y": 2024,
+   "x": "Atome now only shows a past Valiram sale page, no store list"
+  },
+  {
+   "n": "Isetan",
+   "c": "Department store",
+   "on": true,
+   "st": true,
+   "u": "https://www.atome.my/blog/isetan-online",
+   "y": 2023
+  },
+  {
+   "n": "Crossover",
+   "c": "Sports",
+   "on": false,
+   "st": true,
+   "u": "https://www.atome.my/blog/crossover-malaysia",
+   "y": 2023
+  },
+  {
+   "n": "Box of Bricks (LEGO)",
+   "c": "Toys",
+   "on": false,
+   "st": true,
+   "u": "https://www.atome.my/blog/box-of-bricks-lego-malaysia",
+   "y": 2023
+  },
+  {
+   "n": "Hush Puppies",
+   "c": "Fashion",
+   "on": false,
+   "st": true,
+   "y": 2022
+  },
+  {
+   "n": "Samsung",
+   "c": "Electronics",
+   "on": false,
+   "st": true,
+   "y": 2022
+  },
+  {
+   "n": "Decathlon",
+   "c": "Sports",
+   "on": false,
+   "st": true,
+   "y": 2022
+  },
+  {
+   "n": "Coach",
+   "c": "Fashion & luxury",
+   "on": false,
+   "st": true,
+   "y": 2022
+  },
+  {
+   "n": "Banggood",
+   "c": "Marketplace",
+   "on": true,
+   "st": false,
+   "u": "https://www.atome.my/blog/banggood-malaysia",
+   "y": 2022
+  },
+  {
+   "n": "MyEG insurance",
+   "c": "Services",
+   "on": true,
+   "st": false,
+   "y": 2022
+  },
+  {
+   "n": "Agoda",
+   "c": "Travel",
+   "on": true,
+   "st": false,
+   "y": 2021
+  },
+  {
+   "n": "Charles & Keith",
+   "c": "Fashion",
+   "on": false,
+   "st": true,
+   "y": 2021
+  },
+  {
+   "n": "Eu Yan Sang",
+   "c": "Health & beauty",
+   "on": false,
+   "st": true,
+   "y": 2021
+  },
+  {
+   "n": "Marks & Spencer",
+   "c": "Fashion",
+   "on": false,
+   "st": true,
+   "y": 2021
+  },
+  {
+   "n": "Zalora",
+   "c": "Fashion",
+   "on": true,
+   "st": false,
+   "u": "https://www.atome.my/en-my",
+   "y": 2025,
+   "x": "Featured on Atome's homepage (older snapshot); choose Atome at checkout"
+  },
+  {
+   "n": "Mayer",
+   "c": "Electronics & home",
+   "on": true,
+   "st": false,
+   "u": "https://www.atome.my/en-my",
+   "y": 2025,
+   "x": "Featured on Atome's homepage (older snapshot)"
+  }
+ ]
+}
