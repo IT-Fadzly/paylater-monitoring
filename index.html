@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PayLater tracker</title>
+<meta name="claude:search" content="A personal tracker for buy-now-pay-later accounts: Atome, PayLater by Grab and Shopee SPayLater. Log purchases and instalments, see what is due and how much credit is left, tick off payments, find which physical shops accept each service, and keep a list of vouchers with expiry dates. Includes searchable directories of Atome partners (pay in 3) and PayLater by Grab partners (pay in 4), online and in store. Like a BNPL budget planner or instalment calendar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money tool, calm and exact
+   IDEA a bill statement: one big "due soon" figure, then a ledger of instalments
+   PICTURE mint field with the 30-day total, beside three credit meters (used vs limit)
+   COLOUR white / black, mint #b8f5d0 field; provider dots: Atome lime, Grab green, Shopee orange
+   TYPE Space Grotesk 700 for figures and titles + Inter text
+   LAYOUT laptop: title+tabs, then mint field | meters, then schedule | add form; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0c);--ink:light-dark(#0b0b10,#f2f2f2);--mute:light-dark(#5c5f66,#a3a6ad);--line:light-dark(#e4e5e8,#26272b);--panel:light-dark(#f6f7f8,#151618);--mint:light-dark(#b8f5d0,#123d27);--mintink:light-dark(#0b0b10,#b8f5d0);--atome:#c6d900;--grab:#00b14f;--shopee:#ee4d2d;--warn:light-dark(#b42318,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0}
+h2{font-size:22px;margin:0 0 12px}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:0}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{padding:10px 16px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:600;border:1px solid var(--line);min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{font-size:14px;color:var(--mute)}
+.banner{margin-top:16px;padding:10px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.due{background:var(--mint);color:var(--mintink);padding:28px}
+.due .num{font-size:clamp(44px,7vw,76px);font-weight:700;line-height:1;white-space:nowrap}
+.due p{margin:6px 0 0}
+.meters{padding:24px 28px;display:grid;gap:18px;align-content:center}
+.m-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.m-h b{font-family:"Space Grotesk";font-size:18px}
+.bar{height:14px;border-radius:7px;background:var(--panel);border:1px solid var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:7px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.lim{background:none;border:0;color:var(--mute);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:4px}
+.cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px;align-items:start}
+.sched{list-style:none;margin:0;padding:0}
+.sched li{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.sched .d{font-family:"Space Grotesk";font-weight:700;font-size:20px;line-height:1.1}
+.sched .d small{display:block;font:500 13px Inter;color:var(--mute)}
+.sched .late .d{color:var(--warn)}
+.sched .paid{opacity:.5}
+.sched .paid .amt{text-decoration:line-through}
+.amt{font-family:"Space Grotesk";font-weight:700;white-space:nowrap;text-align:right}
+.chk{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:600 14px Inter;padding:0 12px}
+.chk[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+form.card,.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+input,select{width:100%;font:16px Inter;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--grab);outline-offset:2px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.btn{margin-top:16px;width:100%;min-height:48px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font:600 16px Inter;cursor:pointer}
+.ghost{background:none;border:1px solid var(--line);color:var(--ink);border-radius:10px;min-height:40px;padding:0 12px;font:500 14px Inter;cursor:pointer}
+.preview{margin-top:10px;font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-bottom:1px solid var(--line);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:10px 6px;vertical-align:middle}
+td.r,th.r{text-align:right;white-space:nowrap}
+.empty{padding:24px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.ahead{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.pay3{background:var(--mint);color:var(--mintink);padding:28px}
+.pay3 .num{font-size:clamp(44px,7vw,72px);font-weight:700;line-height:1}
+.pay3 p{max-width:52ch}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.steps span{background:var(--bg);color:var(--ink);border-radius:10px;padding:10px;text-align:center;font-size:14px;white-space:nowrap}
+.steps b{display:block;font:700 22px "Space Grotesk"}
+.filt{padding:24px 28px}
+.seg{display:flex;gap:4px;margin-top:14px;flex-wrap:wrap}
+.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:600 14px Inter;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+label.tick{display:flex;gap:8px;align-items:center;font-weight:500}
+label.tick input{width:20px;min-height:20px;height:20px}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.pc{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:6px;align-content:start}
+.pc b{font:700 18px "Space Grotesk"}
+.pc .tags{display:flex;flex-wrap:wrap;gap:6px}
+.pc .tags span{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.pc .tags .p3{background:var(--mint);color:var(--mintink);border-color:transparent;font-weight:600}
+.pc.old{border-style:dashed}
+.pc .old{color:var(--warn)}
+.prov{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.provseg{margin:0 0 16px;max-width:520px}
+.provseg button{font-size:15px}
+.steps.s4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:600px){.steps.s4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.prov .card h2{display:flex;align-items:center}
+.prov ol{padding-left:20px;margin:8px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips span{padding:4px 10px;border-radius:999px;border:1px solid var(--line);font-size:14px;background:var(--bg)}
+.chips span.hit{background:var(--mint);color:var(--mintink);border-color:transparent}
+.check{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:center;margin-bottom:24px}
+.ans{font-size:17px}
+.ans b{font-family:"Space Grotesk"}
+.vlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.v{border:1px dashed var(--ink);border-radius:12px;padding:16px;background:var(--bg);display:grid;gap:4px}
+.v .num{font-size:26px;font-weight:700;line-height:1.1}
+.v.exp{opacity:.55;border-color:var(--line)}
+.v code{font:600 15px "Space Grotesk";background:var(--panel);padding:2px 8px;border-radius:6px}
+.v .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.past li{margin:6px 0}
+a{color:inherit}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9;font-size:15px;max-width:calc(100% - 32px)}
+#toast button{background:none;border:1px solid var(--bg);color:var(--bg);border-radius:8px;padding:6px 10px;cursor:pointer;font:600 14px Inter}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:20px;max-width:360px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgb(0 0 0/.4)}
+[hidden]{display:none!important}
+@media(max-width:900px){.prov{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.ahead,.hero,.cols,.check{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.due,.meters{padding:20px}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .5s ease}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>PayLater tracker</h1><div class="note">Atome · PayLater by Grab · Shopee SPayLater</div></div>
+    <nav aria-label="Sections"><a href="#tracker" id="t-tracker">Payments</a><a href="#stores" id="t-stores">Partner shops</a><a href="#vouchers" id="t-vouchers">Vouchers</a></nav>
+  </div>
+  <div class="banner" id="banner"><span id="bannerText">Example data shown. Add your first purchase or press Start fresh to make it yours.</span><button class="ghost" id="fresh" type="button">Start fresh</button></div>
+</div></header>
+
+<main>
+<section id="v-tracker" class="band"><div class="wrap">
+  <div class="hero">
+    <div class="due"><div>Due in the next 30 days</div><div class="num" id="due30">RM0</div><p id="nextDue"></p></div>
+    <div class="meters" id="meters"></div>
+  </div>
+  <div class="cols" style="margin-top:32px">
+    <div>
+      <h2>Instalment schedule</h2>
+      <div class="note" style="margin-bottom:8px">Tick an instalment when you have paid it in the app. Late ones are marked in red.</div>
+      <ul class="sched" id="sched"></ul>
+      <button class="ghost" id="morePaid" type="button" style="margin-top:12px">Show paid</button>
+    </div>
+    <form class="card" id="addForm" autocomplete="off">
+      <h2>Add a purchase</h2>
+      <label for="fP">Service</label>
+      <select id="fP"><option value="atome">Atome</option><option value="grab">PayLater by Grab</option><option value="shopee">Shopee SPayLater</option></select>
+      <label for="fM">Shop or item</label>
+      <input id="fM" required placeholder="e.g. Lotus's groceries">
+      <div class="row2">
+        <div><label for="fA">Amount (RM)</label><input id="fA" type="number" min="0.01" step="0.01" required inputmode="decimal"></div>
+        <div><label for="fN">Instalments</label><select id="fN"><option>1</option><option selected>3</option><option>4</option><option>6</option><option>12</option></select></div>
+      </div>
+      <div class="row2">
+        <div><label for="fF">Fee or interest (RM)</label><input id="fF" type="number" min="0" step="0.01" value="0" inputmode="decimal"></div>
+        <div><label for="fD">First due date</label><input id="fD" type="date" required></div>
+      </div>
+      <div class="preview" id="preview"></div>
+      <button class="btn" type="submit">Add to schedule</button>
+    </form>
+  </div>
+  <h2 style="margin-top:36px">Purchases</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Service</th><th>Shop or item</th><th class="r">Total</th><th class="r">Paid</th><th class="r">Left</th><th></th></tr></thead><tbody id="ptab"></tbody></table></div>
+</div></section>
+
+<section id="v-stores" class="band" hidden><div class="wrap">
+  <div class="seg provseg" role="group" aria-label="Service" id="provSeg"><button type="button" data-p="atome" aria-pressed="true"><span class="dot" style="background:var(--atome)"></span>Atome · pay in 3</button><button type="button" data-p="grab" aria-pressed="false"><span class="dot" style="background:var(--grab)"></span>Grab · pay in 4</button></div>
+  <div class="ahead">
+    <div class="pay3"><div class="num" id="heroNum">Pay in 3</div><p id="heroP"></p>
+      <div class="steps" id="heroSteps"></div></div>
+    <div class="filt">
+      <h2 id="pTitle">Atome partners</h2>
+      <div class="note" id="upd"></div>
+      <label for="q">Search shop or site</label><input id="q" placeholder="e.g. Sephora, Nike, Temu">
+      <div class="seg" role="group" aria-label="Where"><button type="button" data-w="all" aria-pressed="true">All</button><button type="button" data-w="on" aria-pressed="false">Online</button><button type="button" data-w="st" aria-pressed="false">In store</button></div>
+      <label for="fc">Category</label><select id="fc"><option value="">All categories</option></select>
+      <label class="tick"><input type="checkbox" id="recent"> Only partners confirmed 2025 or later</label>
+    </div>
+  </div>
+  <div class="note" id="cnt" style="margin:20px 0 10px"></div>
+  <div class="plist" id="plist"></div>
+  <p class="note" id="pNote"></p>
+
+  <h2 style="margin-top:36px">Shopee SPayLater in shops</h2>
+  <div class="ans card" id="ans" aria-live="polite" style="margin-bottom:16px"></div>
+  <div class="prov">
+    <div class="card"><h2><span class="dot" style="background:var(--shopee)"></span>Shopee SPayLater</h2>
+      <p><b>DuitNow or ShopeePay QR</b>; some shops decline. Named partners:</p>
+      <div class="chips" id="c-shopee"></div>
+      <p><a href="https://shopee.com.my/blog/spaylater-shopee-in-store-purchase-malaysia/">SPayLater in-store</a></p>
+    </div>
+  </div>
+</div></section>
+
+<section id="v-vouchers" class="band" hidden><div class="wrap">
+  <div class="cols">
+    <div>
+      <h2>My vouchers</h2>
+      <div class="vlist" id="vlist"></div>
+    </div>
+    <form class="card" id="vForm" autocomplete="off">
+      <h2>Save a voucher</h2>
+      <label for="vP">Service</label>
+      <select id="vP"><option value="atome">Atome</option><option value="grab">PayLater by Grab</option><option value="shopee">Shopee SPayLater</option></select>
+      <div class="row2">
+        <div><label for="vO">Discount</label><input id="vO" required placeholder="RM10 off"></div>
+        <div><label for="vMin">Min spend (RM)</label><input id="vMin" type="number" min="0" step="1" inputmode="decimal"></div>
+      </div>
+      <label for="vS">Shop or condition</label><input id="vS" placeholder="Any DuitNow QR shop">
+      <div class="row2">
+        <div><label for="vC">Code</label><input id="vC" placeholder="optional"></div>
+        <div><label for="vE">Expires</label><input id="vE" type="date" required></div>
+      </div>
+      <button class="btn" type="submit">Save voucher</button>
+    </form>
+  </div>
+  <div class="card" style="margin-top:32px">
+    <h2>Where to find current deals</h2>
+    <p>None of the three posts a voucher that is open right now (checked 11 Dec 2026). Recent offers, all ended, show what to watch for:</p>
+    <ul class="past">
+      <li><span class="dot" style="background:var(--grab)"></span>Grab, Oct 2026: up to RM20 off a new user's first two in-store PayLater payments.</li>
+      <li><span class="dot" style="background:var(--grab)"></span>Grab, May–Jul 2026: code PLEAT5, RM5 off a RM30 spend at selected shops.</li>
+      <li><span class="dot" style="background:var(--atome)"></span>Atome × Sephora, Mar 2026: RM30 off a RM800 spend.</li>
+      <li><span class="dot" style="background:var(--atome)"></span>Atome: welcome voucher on your first purchase (in app).</li>
+    </ul>
+    <p>Check: Grab app &gt; Offers &gt; PayLater · Shopee app &gt; ShopeePay &gt; SPayLater &gt; Vouchers · Atome app &gt; Me &gt; Vouchers.</p>
+  </div>
+</div></section>
+</main>
+
+<div id="toast" role="status"><span id="toastT"></span><button id="toastU" type="button">Undo</button></div>
+<dialog id="limDlg"><form method="dialog" id="limForm"><h2 id="limH">Credit limit</h2><label for="limIn">Limit (RM)</label><input id="limIn" type="number" min="0" step="1" inputmode="decimal"><div class="row2"><button class="ghost" value="cancel" type="submit" style="margin-top:16px">Cancel</button><button class="btn" value="ok" type="submit">Save</button></div></form></dialog>
+
+<script>
+{
+const NAMES={atome:'Atome',grab:'PayLater by Grab',shopee:'Shopee SPayLater'};
+const PARTNERS={shopee:["Giant","Lotus's","Puma","Subway","Sasa","Switch","vivo"]};
+const SEED={updated:'2026-12-11',items:[
+ {n:'Sephora',c:'Beauty',on:1,st:1,u:'https://www.sephora.my/pages/sephora-atome',y:2026,x:'Ran RM30 off RM800 with Atome in Mar 2026'},
+ {n:'Cotton On',c:'Fashion',on:1,st:1,u:'https://www.atome.my/en-my/paylater-merchants/cotton-on',y:2026},
+ {n:'Temu',c:'Marketplace',on:1,st:0,u:'https://www.temu.com/my',y:2025,x:'Choose Atome at checkout'},
+ {n:'Machines (Apple reseller)',c:'Electronics',on:1,st:1,u:'https://www.machines.com.my/pages/atome',y:2025},
+ {n:'Watsons',c:'Health & beauty',on:0,st:1,y:2025,x:'Atome QR at the counter'},
+ {n:'Starbucks',c:'Food & drink',on:0,st:1,y:2025},
+ {n:'Mydin',c:'Groceries',on:0,st:1,y:2025},
+ {n:'Brands Outlet',c:'Fashion',on:0,st:1,y:2025},
+ {n:'Stryv',c:'Sports',on:0,st:1,y:2025},
+ {n:'Valiram stores',c:'Fashion & luxury',on:0,st:1,y:2024,x:'200+ stores in Malaysia'},
+ {n:'Pedro',c:'Fashion',on:1,st:1,u:'https://www.pedroshoes.com/my/atome.html',y:2024},
+ {n:'Isetan',c:'Department store',on:1,st:1,u:'https://www.atome.my/blog/isetan-online',y:2023},
+ {n:'Nike',c:'Sports',on:0,st:1,u:'https://www.atome.my/blog/nike-malaysia',y:2023},
+ {n:'Adidas',c:'Sports',on:0,st:1,u:'https://www.atome.my/blog/adidas-malaysia',y:2023},
+ {n:'Royal Sporting House',c:'Sports',on:0,st:1,u:'https://www.atome.my/blog/royal-sporting-house-malaysia',y:2023},
+ {n:'Crossover',c:'Sports',on:0,st:1,u:'https://www.atome.my/blog/crossover-malaysia',y:2023},
+ {n:'Miniso',c:'Lifestyle',on:0,st:1,u:'https://www.atome.my/blog/miniso-malaysia',y:2023},
+ {n:'Xiaomi',c:'Electronics',on:0,st:1,u:'https://atome.my/blog/xiaomi-malaysia',y:2023},
+ {n:'Box of Bricks (LEGO)',c:'Toys',on:0,st:1,u:'https://www.atome.my/blog/box-of-bricks-lego-malaysia',y:2023},
+ {n:'Hush Puppies',c:'Fashion',on:0,st:1,y:2022},
+ {n:'Samsung',c:'Electronics',on:0,st:1,y:2022},
+ {n:'Decathlon',c:'Sports',on:0,st:1,y:2022},
+ {n:'Coach',c:'Fashion & luxury',on:0,st:1,y:2022},
+ {n:'Banggood',c:'Marketplace',on:1,st:0,u:'https://www.atome.my/blog/banggood-malaysia',y:2022},
+ {n:'MyEG insurance',c:'Services',on:1,st:0,y:2022},
+ {n:'Agoda',c:'Travel',on:1,st:0,y:2021},
+ {n:'Charles & Keith',c:'Fashion',on:0,st:1,y:2021},
+ {n:'Eu Yan Sang',c:'Health & beauty',on:0,st:1,y:2021},
+ {n:'Marks & Spencer',c:'Fashion',on:0,st:1,y:2021}]};
+const GSEED={updated:'2026-12-11',items:[
+ {n:'Any shop with a DuitNow QR',c:'Everywhere',on:false,st:true,u:'https://says.com/my/lifestyle/paylater-by-grab-duitnow-qr-instalments',y:2026,pl:'Pay in 4 (8 or 12 for some users)',x:'Scan the counter QR with the Grab app and pick PayLater Instalments'},
+ {n:'Harvey Norman',c:'Electronics & home',on:true,st:true,u:'https://www.harveynorman.com.my/promotions/grabpay.html',y:2025,pl:'Pay in 4'},
+ {n:'Senheng & senQ',c:'Electronics',on:false,st:true,u:'https://www.senheng.com.my/paylater-malaysia',y:2025,pl:'Pay in 4',x:'100+ outlets; Senheng advertises 4 zero-fee instalments in store'},
+ {n:'TikTok Shop',c:'Marketplace',on:true,st:false,u:'https://grab.com/my/zh/tiktok-shop-payday-x-paylater-by-grab',y:2025,pl:'Pay in 4'},
+ {n:'Secretlab',c:'Furniture',on:true,st:false,u:'https://www.grab.com/my/finance/pay-later/',y:2025,pl:'Pay in 4',x:'Named on Grab\'s PayLater page'},
+ {n:'FashionValet',c:'Fashion',on:true,st:false,u:'https://www.grab.com/my/finance/pay-later/',y:2025,pl:'Pay in 4',x:'Named on Grab\'s PayLater page'},
+ {n:'Zalora',c:'Fashion',on:true,st:false,u:'https://grab.com/sg/press/others/grab-deepens-partnership-with-adyen-to-expand-paylater-option-to-enable-more-merchants-to-attract-customers-and-increase-revenue',y:2021,pl:'Pay in 4'}]};
+const DATA={atome:SEED,grab:GSEED};let prov='atome',where='all';
+const HERO={atome:{num:'Pay in 3',title:'Atome partners',ph:'e.g. Sephora, Nike, Temu',
+  p:'Every Atome partner splits your bill into <b>3 interest-free payments</b>: one at checkout, then 30 and 60 days later. Some purchases can stretch to 6 or 12 months, with a monthly fee shown before you confirm.',
+  steps:[['1/3','today'],['1/3','+30 days'],['1/3','+60 days']],
+  note:'Atome adds and drops partners often. The app\'s store map and <a href="https://www.atome.my/en-my/paylater-merchants">Atome\'s merchant directory</a> are the final word; partners last seen before 2025 are marked "check app".'},
+ grab:{num:'Pay in 4',title:'PayLater by Grab partners',ph:'e.g. Harvey Norman, Senheng',
+  p:'PayLater Instalments splits a bill into <b>4 monthly payments</b>: the first at checkout, then one a month. It works at <b>any shop with a DuitNow QR</b> and at online partners. Since March 2026 new plans can carry interest (1.25% a month was announced); the Grab app shows the exact charge before you confirm. 8 and 12 months are open to selected users.',
+  steps:[['1/4','today'],['1/4','+1 month'],['1/4','+2 months'],['1/4','+3 months']],
+  note:'Grab checkout: app &gt; Scan &gt; PayLater &gt; Instalments &gt; OTP. Online, choose PayLater by Grab at checkout. See <a href="https://www.grab.com/my/finance/pay-later/">Grab\'s PayLater page</a> and <a href="https://www.grab.com/my/ms/grabpay-blog/paylater-deals-in-store-savings/">in-store deals</a>.'}};
+const okItems=d=>d&&typeof d.updated==='string'&&Array.isArray(d.items)&&d.items.length>0&&d.items.every(i=>i&&typeof i.n==='string');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addM=(s,k)=>{const d=parse(s),day=d.getDate();const r=new Date(d.getFullYear(),d.getMonth()+k,1);r.setDate(Math.min(day,new Date(r.getFullYear(),r.getMonth()+1,0).getDate()));return ymd(r)};
+const today=()=>ymd(new Date());
+const rm=v=>'RM'+(Math.round(v*100)/100).toLocaleString('en-MY',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
+const fmtD=s=>{const d=parse(s);return d.toLocaleDateString('en-MY',{day:'numeric',month:'short'})};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const T=today();
+const addD=(s,k)=>{const d=parse(s);d.setDate(d.getDate()+k);return ymd(d)};
+
+const sample=()=>({limits:{atome:1500,grab:1000,shopee:2000},
+ purchases:[
+  {id:'s1',p:'atome',merchant:'Sephora, Pavilion',amount:450,fee:0,n:3,start:addM(T,-1),paid:[true,false,false]},
+  {id:'s2',p:'shopee',merchant:"Lotus's groceries",amount:186.4,fee:2.8,n:3,start:addD(T,5),paid:[false,false,false]},
+  {id:'s3',p:'grab',merchant:'Mamak dinner (DuitNow QR)',amount:58,fee:0,n:1,start:addD(T,12),paid:[false]},
+  {id:'s5',p:'grab',merchant:'Senheng air-conditioner',amount:1599,fee:80,n:4,start:addD(T,-18),paid:[true,false,false,false]},
+  {id:'s4',p:'shopee',merchant:'vivo phone',amount:1299,fee:58.5,n:6,start:addM(T,-2),paid:[true,true,false,false,false,false]}],
+ vouchers:[{id:'v1',p:'grab',off:'RM5 off',min:30,store:'Any DuitNow QR shop',code:'',exp:addD(T,2),used:false},
+  {id:'v2',p:'atome',off:'RM15 off',min:150,store:'Atome partner stores',code:'',exp:addD(T,20),used:false}]});
+
+let S=sample(),isSample=true,db=null,base='',showPaid=false,undoFn=null,toastTimer=0;
+
+/* ---------- schedule maths ---------- */
+const parts=p=>{const tot=p.amount+(p.fee||0),each=Math.floor(tot/p.n*100)/100;return Array.from({length:p.n},(_,i)=>({p,i,date:addM(p.start,i),amt:i===p.n-1?Math.round((tot-each*(p.n-1))*100)/100:each,paid:!!(p.paid||[])[i]}))};
+const all=()=>S.purchases.flatMap(parts).sort((a,b)=>a.date.localeCompare(b.date));
+
+/* ---------- render ---------- */
+function renderTracker(){
+  const ins=all(),open=ins.filter(x=>!x.paid),in30=addM(T,1);
+  const due=open.filter(x=>x.date<=in30).reduce((a,x)=>a+x.amt,0);
+  $('due30').textContent=rm(due);
+  const late=open.filter(x=>x.date<T),nx=open.find(x=>x.date>=T);
+  $('nextDue').innerHTML=(late.length?`<b>${late.length} overdue</b> · `:'')+(nx?`Next: ${esc(rm(nx.amt))} to ${esc(NAMES[nx.p.p])} on ${esc(fmtD(nx.date))}`:'Nothing else due.');
+  $('meters').innerHTML=Object.keys(NAMES).map(k=>{const used=open.filter(x=>x.p.p===k).reduce((a,x)=>a+x.amt,0),lim=+S.limits[k]||0,pct=lim?Math.min(100,used/lim*100):0;
+    return `<div><div class="m-h"><b><span class="dot" style="background:var(--${k})"></span>${NAMES[k]}</b><span><b class="num">${esc(rm(Math.max(0,lim-used)))}</b> <span class="note">left of ${esc(rm(lim))}</span> <button class="lim" data-lim="${k}" type="button">Edit limit</button></span></div><div class="bar" role="img" aria-label="${esc(rm(used))} used"><i style="width:${pct}%;background:var(--${k})"></i></div><div class="note">${esc(rm(used))} still owed</div></div>`}).join('');
+  const list=showPaid?ins:ins.filter(x=>!x.paid);
+  $('sched').innerHTML=list.length?list.map(x=>{const lt=!x.paid&&x.date<T;
+    return `<li class="${x.paid?'paid':''} ${lt?'late':''}"><div class="d">${esc(fmtD(x.date))}<small>${lt?'overdue':x.date===T?'today':esc(parse(x.date).toLocaleDateString('en-MY',{weekday:'short'}))}</small></div><div><span class="dot" style="background:var(--${x.p.p})"></span>${esc(x.p.merchant)}<div class="note">${x.i+1} of ${x.p.n} · ${NAMES[x.p.p]}</div></div><div style="display:flex;gap:10px;align-items:center"><span class="amt">${esc(rm(x.amt))}</span><button class="chk" type="button" data-pay="${esc(x.p.id)}" data-i="${x.i}" aria-pressed="${x.paid}">${x.paid?'Paid':'Pay'}</button></div></li>`}).join(''):'<li class="empty" style="display:block">No instalments due. Add a purchase to see its schedule.</li>';
+  $('morePaid').textContent=showPaid?'Hide paid':'Show paid';
+  $('ptab').innerHTML=S.purchases.length?S.purchases.map(p=>{const ps=parts(p),pd=ps.filter(x=>x.paid).reduce((a,x)=>a+x.amt,0),tot=p.amount+(p.fee||0);
+    return `<tr><td data-l="Service"><span class="dot" style="background:var(--${p.p})"></span>${NAMES[p.p]}</td><td data-l="Shop or item">${esc(p.merchant)}</td><td class="r" data-l="Total">${esc(rm(tot))}</td><td class="r" data-l="Paid">${esc(rm(pd))}</td><td class="r" data-l="Left">${esc(rm(tot-pd))}</td><td class="r" data-l=""><button class="ghost" data-del="${esc(p.id)}" type="button">Delete</button></td></tr>`}).join(''):'<tr><td colspan="6" class="empty">No purchases yet.</td></tr>';
+  preview();
+}
+function renderVouchers(){
+  const v=[...S.vouchers].sort((a,b)=>(a.used-b.used)||a.exp.localeCompare(b.exp));
+  $('vlist').innerHTML=v.length?v.map(x=>{const days=Math.round((parse(x.exp)-parse(T))/864e5),ex=days<0||x.used;
+    return `<div class="v ${ex?'exp':''}"><div class="note"><span class="dot" style="background:var(--${x.p})"></span>${NAMES[x.p]}</div><div class="num">${esc(x.off)}</div><div>${esc(x.store||'Any shop')}${x.min?` · min ${esc(rm(+x.min))}`:''}</div>${x.code?`<div>Code <code>${esc(x.code)}</code></div>`:''}<div class="note" style="${!ex&&days<=3?'color:var(--warn);font-weight:600':''}">${x.used?'Used':days<0?'Expired':days===0?'Expires today':`${days} day${days>1?'s':''} left · ${esc(fmtD(x.exp))}`}</div><div class="acts"><button class="ghost" data-vuse="${esc(x.id)}" type="button">${x.used?'Mark unused':'Mark used'}</button><button class="ghost" data-vdel="${esc(x.id)}" type="button">Delete</button></div></div>`}).join(''):'<div class="empty">No vouchers saved. Copy them in from each app so you see expiry dates in one place.</div>';
+}
+function renderStores(){
+  const AP=DATA[prov],H=HERO[prov];
+  if($('heroNum').dataset.p!==prov){$('heroNum').dataset.p=prov;$('heroNum').textContent=H.num;$('heroP').innerHTML=H.p;$('pTitle').textContent=H.title;$('pNote').innerHTML=H.note;$('q').placeholder=H.ph;
+    $('heroSteps').className='steps'+(H.steps.length===4?' s4':'');$('heroSteps').innerHTML=H.steps.map(x=>`<span><b>${x[0]}</b>${x[1]}</span>`).join('')}
+  const q=$('q').value.trim().toLowerCase(),cat=$('fc').value,rec=$('recent').checked;
+  const cats=[...new Set(AP.items.map(i=>String(i.c||'Other')))].sort();
+  if($('fc').dataset.k!==cats.join('|')){$('fc').innerHTML='<option value="">All categories</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');$('fc').value=cats.includes(cat)?cat:'';$('fc').dataset.k=cats.join('|')}
+  const items=AP.items.filter(i=>(!q||String(i.n).toLowerCase().includes(q)||String(i.c||'').toLowerCase().includes(q))&&(where==='all'||i[where])&&(!$('fc').value||String(i.c||'Other')===$('fc').value)&&(!rec||+i.y>=2025)).sort((a,b)=>(+b.y||0)-(+a.y||0)||String(a.n).localeCompare(String(b.n)));
+  const nOn=AP.items.filter(i=>i.on).length,nSt=AP.items.filter(i=>i.st).length;
+  $('upd').textContent=`${AP.items.length} partners · ${nOn} online · ${nSt} in store · list updated ${fmtD(AP.updated)} ${AP.updated.slice(0,4)}`;
+  $('cnt').textContent=items.length===AP.items.length?'Newest confirmed first.':`${items.length} of ${AP.items.length} partners match.`;
+  $('plist').innerHTML=items.length?items.map(i=>{const old=+i.y&&+i.y<2025,u=typeof i.u==='string'&&i.u.startsWith('https://')?i.u:'';
+    return `<div class="pc ${old?'old':''}"><b>${esc(i.n)}</b><div class="tags"><span class="p3">${esc(i.pl||H.num)}</span>${i.on?'<span>Online</span>':''}${i.st?'<span>In store</span>':''}<span>${esc(i.c||'Other')}</span></div>${i.x?`<div class="note">${esc(i.x)}</div>`:''}<div class="note ${old?'old':''}">${old?`Last seen ${esc(i.y)}, check app`:i.y?`Confirmed ${esc(i.y)}`:''}</div>${u?`<a href="${esc(u)}">Details</a>`:''}</div>`}).join(''):'<div class="empty">No partner on this list matches. Check the app\'s store map: the full network is far larger than this list.</div>';
+  $('c-shopee').innerHTML=PARTNERS.shopee.map(n=>`<span class="${q&&n.toLowerCase().includes(q)?'hit':''}">${esc(n)}</span>`).join('');
+  const shp=q&&PARTNERS.shopee.some(n=>n.toLowerCase().includes(q)),name=q?esc($('q').value.trim()):'a shop';
+  $('ans').innerHTML=`<div>At <b>${name}</b>: <span class="dot" style="background:var(--shopee)"></span><b>SPayLater</b> ${shp?'works, a named partner.':'usually works via DuitNow or ShopeePay QR. Some shops decline it.'} <span class="dot" style="background:var(--grab)"></span><b>Grab</b> works wherever a DuitNow QR is shown.</div>`;
+}
+function render(){renderTracker();renderVouchers();renderStores();$('banner').hidden=!isSample}
+function preview(){const a=+$('fA').value,f=+$('fF').value||0,n=+$('fN').value;$('preview').textContent=a>0?`${n} × ${rm(Math.round((a+f)/n*100)/100)}, last on ${fmtD(addM($('fD').value||T,n-1))}`:'';}
+
+/* ---------- storage ---------- */
+const LS='paylater-tracker-v1';
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+async function savePurchase(p){saveLocal();if(db)try{await db.doc(base+'/lists/purchases/'+p.id).set(p)}catch(e){}}
+async function delPurchase(id){saveLocal();if(db)try{await db.doc(base+'/lists/purchases/'+id).delete()}catch(e){}}
+async function saveVoucher(v){saveLocal();if(db)try{await db.doc(base+'/lists/vouchers/'+v.id).set(v)}catch(e){}}
+async function delVoucher(id){saveLocal();if(db)try{await db.doc(base+'/lists/vouchers/'+id).delete()}catch(e){}}
+async function saveLimits(){saveLocal();if(db)try{await db.doc(base+'/settings').set({limits:S.limits})}catch(e){}}
+function goReal(){if(!isSample)return;isSample=false;S={limits:{...S.limits},purchases:[],vouchers:[]};saveLimits()}
+
+/* ---------- actions ---------- */
+function toast(t,undo){$('toastT').textContent=t;undoFn=undo;$('toastU').hidden=!undo;$('toast').style.display='flex';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').style.display='none';undoFn=null},5000)}
+$('toastU').addEventListener('click',()=>{if(undoFn)undoFn();$('toast').style.display='none';undoFn=null});
+$('fresh').addEventListener('click',()=>{goReal();render();toast('Cleared. Your limits stay; add your purchases.')});
+$('morePaid').addEventListener('click',()=>{showPaid=!showPaid;renderTracker()});
+['fA','fF','fN','fD'].forEach(i=>$(i).addEventListener('input',preview));
+$('fP').addEventListener('change',()=>{const v=$('fP').value;$('fN').value=v==='grab'?'4':'3';$('fD').value=v==='shopee'?addM(T,1):T;preview()});
+$('fD').value=T;
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const a=+$('fA').value;if(!(a>0)||!$('fM').value.trim())return;
+  goReal();const n=+$('fN').value,p={id:uid(),p:$('fP').value,merchant:$('fM').value.trim(),amount:a,fee:+$('fF').value||0,n,start:$('fD').value||T,paid:Array(n).fill(false),created:new Date().toISOString()};
+  S.purchases.push(p);savePurchase(p);$('fM').value='';$('fA').value='';$('fF').value='0';render();toast('Added '+p.merchant,()=>{S.purchases=S.purchases.filter(x=>x.id!==p.id);delPurchase(p.id);render()})});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pay){const p=S.purchases.find(x=>x.id===b.dataset.pay),i=+b.dataset.i;if(!p)return;p.paid=[...(p.paid||[])];p.paid[i]=!p.paid[i];if(!isSample)savePurchase(p);render();
+    toast(p.paid[i]?'Marked paid':'Marked unpaid',()=>{p.paid[i]=!p.paid[i];if(!isSample)savePurchase(p);render()})}
+  else if(b.dataset.del){const idx=S.purchases.findIndex(x=>x.id===b.dataset.del);if(idx<0)return;const[p]=S.purchases.splice(idx,1);if(!isSample)delPurchase(p.id);render();
+    toast('Deleted '+p.merchant,()=>{S.purchases.splice(idx,0,p);if(!isSample)savePurchase(p);render()})}
+  else if(b.dataset.lim){const k=b.dataset.lim;$('limH').textContent=NAMES[k]+' limit';$('limIn').value=S.limits[k]||'';$('limDlg').dataset.k=k;$('limDlg').showModal()}
+  else if(b.dataset.vuse){const v=S.vouchers.find(x=>x.id===b.dataset.vuse);if(!v)return;v.used=!v.used;if(!isSample)saveVoucher(v);renderVouchers()}
+  else if(b.dataset.vdel){const idx=S.vouchers.findIndex(x=>x.id===b.dataset.vdel);if(idx<0)return;const[v]=S.vouchers.splice(idx,1);if(!isSample)delVoucher(v.id);renderVouchers();
+    toast('Voucher deleted',()=>{S.vouchers.splice(idx,0,v);if(!isSample)saveVoucher(v);renderVouchers()})}
+});
+$('limDlg').addEventListener('close',()=>{if($('limDlg').returnValue!=='ok')return;const v=+$('limIn').value;if(!(v>=0))return;S.limits[$('limDlg').dataset.k]=v;if(!isSample)saveLimits();renderTracker()});
+$('vForm').addEventListener('submit',e=>{e.preventDefault();if(isSample){isSample=false;S.vouchers=[];S.purchases=[];saveLimits()}
+  const v={id:uid(),p:$('vP').value,off:$('vO').value.trim(),min:+$('vMin').value||0,store:$('vS').value.trim(),code:$('vC').value.trim(),exp:$('vE').value,used:false};
+  S.vouchers.push(v);saveVoucher(v);['vO','vMin','vS','vC','vE'].forEach(i=>$(i).value='');render();toast('Voucher saved')});
+$('q').addEventListener('input',renderStores);$('fc').addEventListener('change',renderStores);$('recent').addEventListener('change',renderStores);
+document.querySelectorAll('#provSeg button').forEach(b=>b.addEventListener('click',()=>{prov=b.dataset.p;document.querySelectorAll('#provSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('fc').value='';renderStores()}));
+document.querySelectorAll('.seg:not(#provSeg) button').forEach(b=>b.addEventListener('click',()=>{where=b.dataset.w;document.querySelectorAll('.seg:not(#provSeg) button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderStores()}));
+
+/* ---------- routing ---------- */
+const views=['tracker','stores','vouchers'];
+function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'tracker';views.forEach(x=>{$('v-'+x).hidden=x!==v;$('t-'+x).toggleAttribute('aria-current',x===v);if(x===v)$('t-'+x).setAttribute('aria-current','page')})}
+window.addEventListener('hashchange',route);route();
+
+/* ---------- boot ---------- */
+try{const l=JSON.parse(localStorage.getItem(LS)||'null');if(l&&l.purchases){S=l;isSample=false}}catch(e){}
+render();
+(async()=>{
+  if(!window.claude?.use)return;
+  const[d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(d)for(const k of ['atome','grab'])d.doc('shared/'+k+'-partners').onSnapshot(s=>{if(!s.exists)return;const v=s.data();if(okItems(v)){DATA[k]=v;renderStores()}},()=>{});
+  if(!d||!u)return;
+  let id;try{id=await u.id()}catch(e){return}if(!id)return;
+  db=d;base='data/users/'+id;$('bannerText').textContent=isSample?'Example data shown. Add your first purchase or press Start fresh to make it yours.':'';
+  const got={p:null,v:null,s:null};
+  const apply=()=>{if(!got.p||!got.v||!got.s)return;const any=got.p.length||got.v.length||got.s.limits;
+    if(any){isSample=false;S={limits:{...{atome:0,grab:0,shopee:0},...(got.s.limits||S.limits)},purchases:got.p,vouchers:got.v};saveLocal();render()}
+    else if(!isSample&&(S.purchases.length||S.vouchers.length)){S.purchases.forEach(p=>db.doc(base+'/lists/purchases/'+p.id).set(p).catch(()=>{}));S.vouchers.forEach(v=>db.doc(base+'/lists/vouchers/'+v.id).set(v).catch(()=>{}));db.doc(base+'/settings').set({limits:S.limits}).catch(()=>{})}};
+  db.collection(base+'/lists/purchases').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;got.p=s.docs.map(x=>({...x.data()})).sort((a,b)=>(a.created||'').localeCompare(b.created||''));apply()},()=>{});
+  db.collection(base+'/lists/vouchers').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;got.v=s.docs.map(x=>({...x.data()}));apply()},()=>{});
+  db.doc(base+'/settings').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.exists)return;got.s=s.exists?{...s.data()}:{};apply()},()=>{});
+})();
+}
+</script>
+</body>
+</html>
