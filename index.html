@@ -125,6 +125,11 @@ a{color:inherit}
 #toast button{background:none;border:1px solid var(--bg);color:var(--bg);border-radius:8px;padding:6px 10px;cursor:pointer;font:600 14px Inter}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:20px;max-width:360px;width:calc(100% - 32px)}
 dialog::backdrop{background:rgb(0 0 0/.4)}
+.bk{margin-top:32px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:20px}
+.bk .acts{display:flex;gap:10px;flex-wrap:wrap}
+#bkDlg{max-width:520px}#bkTxt{width:100%;min-height:160px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--panel);color:var(--ink)}
+.bkerr{color:var(--warn);font-size:14px}
+#bkImpBtns,#bkExpBtns{margin-top:12px;align-items:stretch}#bkImpBtns button,#bkExpBtns button{margin:0;min-height:44px}
 [hidden]{display:none!important}
 @media(max-width:900px){.prov{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.ahead,.hero,.cols,.check{grid-template-columns:minmax(0,1fr)}}
@@ -174,6 +179,8 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
   </div>
   <h2 style="margin-top:36px">Purchases</h2>
   <div class="scroll"><table class="stack"><thead><tr><th>Service</th><th>Shop or item</th><th class="r">Total</th><th class="r">Paid</th><th class="r">Left</th><th></th></tr></thead><tbody id="ptab"></tbody></table></div>
+  <div class="bk"><div><h2 style="margin:0">Backup</h2><div class="note">Your purchases, vouchers, limits and refusal notes in one file. Export before switching account, then import it there.</div></div>
+    <div class="acts"><button class="ghost" type="button" id="expB">Export</button><button class="ghost" type="button" id="impB">Import</button></div></div>
 </div></section>
 
 <section id="v-stores" class="band" hidden><div class="wrap">
@@ -235,6 +242,12 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
 
 <div id="toast" role="status"><span id="toastT"></span><button id="toastU" type="button">Undo</button></div>
 <dialog id="repDlg"><form method="dialog"><h2 id="repH">Refused here</h2><p class="note">Saved privately so you remember which branch said no.</p><label for="repB">Branch or mall</label><input id="repB" placeholder="e.g. Mid Valley"><label for="repD">Date</label><input id="repD" type="date"><div class="row2"><button class="ghost" value="cancel" type="submit" style="margin-top:16px">Cancel</button><button class="btn" value="ok" type="submit">Save</button></div></form></dialog>
+<dialog id="bkDlg"><form method="dialog" id="bkForm"><h2 id="bkH">Import backup</h2><p class="note" id="bkP"></p>
+  <div id="bkIn"><label for="bkFile">Backup file (.json)</label><input id="bkFile" type="file" accept=".json,application/json,text/plain"><label for="bkTxt">or paste the backup text</label></div>
+  <textarea id="bkTxt" spellcheck="false" aria-label="Backup text"></textarea><div class="bkerr" id="bkErr" role="alert"></div><div class="note" id="bkSum"></div>
+  <div class="row2" id="bkImpBtns"><button class="ghost" value="merge" type="submit" id="bkMerge" disabled>Add to my data</button><button class="btn" value="replace" type="submit" id="bkRepl" disabled>Replace my data</button></div>
+  <div class="row2" id="bkExpBtns"><button class="ghost" type="button" id="bkCopy">Copy text</button><button class="btn" value="cancel" type="submit">Done</button></div>
+  <button class="ghost" value="cancel" type="submit" id="bkCancel" style="margin-top:8px;width:100%">Cancel</button></form></dialog>
 <dialog id="limDlg"><form method="dialog" id="limForm"><h2 id="limH">Credit limit</h2><label for="limIn">Limit (RM)</label><input id="limIn" type="number" min="0" step="1" inputmode="decimal"><div class="row2"><button class="ghost" value="cancel" type="submit" style="margin-top:16px">Cancel</button><button class="btn" value="ok" type="submit">Save</button></div></form></dialog>
 
 <script>
@@ -381,6 +394,37 @@ $('moreP').addEventListener('click',()=>{shown+=60;renderStores(true)});
 document.querySelectorAll('#provSeg button').forEach(b=>b.addEventListener('click',()=>{prov=b.dataset.p;document.querySelectorAll('#provSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('fc').value='';renderStores()}));
 document.querySelectorAll('.seg:not(#provSeg) button').forEach(b=>b.addEventListener('click',()=>{where=b.dataset.w;document.querySelectorAll('.seg:not(#provSeg) button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderStores()}));
 
+/* ---------- backup ---------- */
+let dl=null,bkData=null;
+const backupText=()=>JSON.stringify({app:'paylater-tracker',v:1,exported:new Date().toISOString(),limits:S.limits,purchases:isSample?[]:S.purchases,vouchers:isSample?[]:S.vouchers,reports:R},null,1);
+function bkMode(imp){$('bkIn').hidden=!imp;$('bkImpBtns').hidden=!imp;$('bkCancel').hidden=!imp;$('bkExpBtns').hidden=imp;$('bkTxt').readOnly=!imp;$('bkErr').textContent='';$('bkSum').textContent=''}
+$('expB').addEventListener('click',async()=>{const txt=backupText();
+  if(dl)try{await dl.save({filename:`paylater-backup-${T}.json`,data:txt});toast('Backup saved');return}catch(e){if(e&&e.code==='declined')return}
+  bkMode(false);$('bkH').textContent='Export';$('bkP').textContent='Saving a file is not available here. Copy this text and keep it somewhere safe (e.g. a note to yourself); paste it into Import on the other account.';$('bkTxt').value=txt;$('bkDlg').showModal()});
+$('bkCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('bkTxt').value);toast('Copied')}catch(e){$('bkTxt').select();toast('Select all and copy')}});
+$('impB').addEventListener('click',()=>{bkMode(true);bkData=null;$('bkH').textContent='Import backup';$('bkP').textContent='Choose the file you exported, or paste its text.';$('bkTxt').value='';$('bkFile').value='';$('bkMerge').disabled=$('bkRepl').disabled=true;$('bkDlg').showModal()});
+const okP=p=>p&&typeof p.id==='string'&&['atome','grab','shopee'].includes(p.p)&&typeof p.merchant==='string'&&+p.amount>0&&+p.n>=1&&+p.n<=36&&typeof p.start==='string';
+const okV=v=>v&&typeof v.id==='string'&&typeof v.exp==='string';
+const okR=r=>r&&typeof r.id==='string'&&typeof r.n==='string'&&typeof r.date==='string';
+function bkCheck(){bkData=null;$('bkMerge').disabled=$('bkRepl').disabled=true;$('bkErr').textContent='';$('bkSum').textContent='';const s=$('bkTxt').value.trim();if(!s)return;
+  let d;try{d=JSON.parse(s)}catch(e){$('bkErr').textContent='This is not a backup from this tracker (not valid JSON).';return}
+  if(!d||d.app!=='paylater-tracker'){$('bkErr').textContent='This is not a backup from this tracker.';return}
+  const P=(Array.isArray(d.purchases)?d.purchases:[]).filter(okP).map(p=>({...p,amount:+p.amount,fee:+p.fee||0,n:+p.n,paid:Array.from({length:+p.n},(_,i)=>!!(p.paid||[])[i])}));
+  const V=(Array.isArray(d.vouchers)?d.vouchers:[]).filter(okV),Rr=(Array.isArray(d.reports)?d.reports:[]).filter(okR);
+  const L={};for(const k of ['atome','grab','shopee'])if(+d.limits?.[k]>=0)L[k]=+d.limits[k];
+  bkData={P,V,R:Rr,L};$('bkSum').textContent=`Found ${P.length} purchase${P.length===1?'':'s'}, ${V.length} voucher${V.length===1?'':'s'}, ${Rr.length} refusal note${Rr.length===1?'':'s'} and credit limits${d.exported?`, exported ${fmtD(d.exported.slice(0,10))} ${d.exported.slice(0,4)}`:''}.`;
+  $('bkMerge').disabled=$('bkRepl').disabled=false}
+$('bkTxt').addEventListener('input',bkCheck);
+$('bkFile').addEventListener('change',()=>{const f=$('bkFile').files[0];if(!f)return;if(f.size>5e6){$('bkErr').textContent='File too large for a backup.';return}f.text().then(x=>{$('bkTxt').value=x;bkCheck()}).catch(()=>{$('bkErr').textContent='Could not read that file.'})});
+$('bkDlg').addEventListener('close',()=>{const m=$('bkDlg').returnValue;if(!bkData||(m!=='merge'&&m!=='replace'))return;const d=bkData;bkData=null;
+  const wasSample=isSample;isSample=false;
+  if(m==='replace'||wasSample){if(db){S.purchases.forEach(p=>{if(!d.P.some(x=>x.id===p.id))delPurchase(p.id)});S.vouchers.forEach(v=>{if(!d.V.some(x=>x.id===v.id))delVoucher(v.id)});R.forEach(r=>{if(!d.R.some(x=>x.id===r.id))db.doc(base+'/lists/reports/'+r.id).delete().catch(()=>{})})}
+    S={limits:{atome:0,grab:0,shopee:0,...d.L},purchases:d.P,vouchers:d.V};R=d.R}
+  else{const add=(a,b)=>{const ids=new Set(a.map(x=>x.id));return a.concat(b.filter(x=>!ids.has(x.id)))};
+    S.purchases=add(S.purchases,d.P);S.vouchers=add(S.vouchers,d.V);R=add(R,d.R);for(const k in d.L)if(!S.limits[k])S.limits[k]=d.L[k]}
+  saveLocal();saveR();if(db){S.purchases.forEach(p=>db.doc(base+'/lists/purchases/'+p.id).set(p).catch(()=>{}));S.vouchers.forEach(v=>db.doc(base+'/lists/vouchers/'+v.id).set(v).catch(()=>{}));R.forEach(r=>db.doc(base+'/lists/reports/'+r.id).set(r).catch(()=>{}));saveLimits()}
+  render();toast(m==='replace'||wasSample?'Backup imported':'Backup added to your data')});
+
 /* ---------- routing ---------- */
 const views=['tracker','stores','vouchers'];
 function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'tracker';views.forEach(x=>{$('v-'+x).hidden=x!==v;$('t-'+x).toggleAttribute('aria-current',x===v);if(x===v)$('t-'+x).setAttribute('aria-current','page')})}
@@ -392,6 +436,7 @@ render();
 fetch('atome.json').then(r=>r.ok?r.json():null).then(v=>{if(okItems(v)){DATA.atome=v;renderStores()}}).catch(()=>{});
 (async()=>{
   if(!window.claude?.use)return;
+  claude.use('downloads').then(x=>{dl=x}).catch(()=>{});
   const[d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
   if(d)for(const k of ['grab','shopee'])d.doc('shared/'+k+'-partners').onSnapshot(s=>{if(!s.exists)return;const v=s.data();if(okItems(v)){DATA[k]=v;renderStores()}},()=>{});
   if(!d||!u)return;
